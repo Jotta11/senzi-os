@@ -5,10 +5,9 @@ import type { AgendaItem, AppointmentInput } from '@/data/types'
 import { dateBR } from '@/lib/format'
 import { Button, Field, Icon, Modal, useToast } from '@/ui'
 import { NO_ERRORS, sourceErrors, type FormErrors } from '../acervo/formErrors'
-import { CustomerPicker } from './CustomerPicker'
 
 const FORM_ID = 'ap-form'
-const FIELDS = ['date', 'time', 'customerId', 'notes'] as const
+const FIELDS = ['date', 'time', 'customerName', 'notes'] as const
 type ManualKind = AppointmentInput['kind']
 const KINDS: ManualKind[] = ['atendimento', 'servico', 'interno']
 
@@ -48,15 +47,18 @@ function AppointmentForm({ date, item, onDone }: { date: string; item?: AgendaIt
     date,
     time: item?.time ?? '09:00',
     kind: (item && KINDS.includes(item.kind as ManualKind) ? item.kind : 'atendimento') as ManualKind,
-    customerId: item?.customer?.id ?? null,
+    // Nome livre (sem cadastro). Compromisso antigo com cliente cadastrada mostra o nome dela e mantém o vínculo
+    // enquanto o nome não for alterado.
+    customerName: item?.customer?.fullName ?? item?.contactName ?? '',
     notes: item?.notes ?? '',
   })
+  const linked = item?.customer && v.customerName.trim() === item.customer.fullName ? item.customer.id : null
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS)
   const [confirming, setConfirming] = useState(false)
   const busy = create.isPending || update.isPending || cancel.isPending
   const put = <K extends keyof typeof v>(k: K, val: (typeof v)[K]) => setV((p) => ({ ...p, [k]: val }))
 
-  const noteRequired = v.kind !== 'atendimento' && !v.customerId
+  const noteRequired = v.kind !== 'atendimento' && !v.customerName.trim()
 
   function fail(next: FormErrors) {
     setErrors(next)
@@ -67,7 +69,14 @@ function AppointmentForm({ date, item, onDone }: { date: string; item?: AgendaIt
   function submit(e: FormEvent) {
     e.preventDefault()
     if (busy) return
-    const input: AppointmentInput = { date: v.date, time: v.time, kind: v.kind, customerId: v.customerId, notes: v.notes.trim() || null }
+    const input: AppointmentInput = {
+      date: v.date,
+      time: v.time,
+      kind: v.kind,
+      customerId: linked,
+      customerName: linked ? null : v.customerName.trim() || null,
+      notes: v.notes.trim() || null,
+    }
     const opts = {
       onSuccess: () => {
         toast({ title: item ? 'Compromisso atualizado' : 'Compromisso criado', description: `${dateBR(v.date)} às ${v.time}` })
@@ -119,16 +128,18 @@ function AppointmentForm({ date, item, onDone }: { date: string; item?: AgendaIt
             Interno
           </label>
           <span id="ap-flag-hint" className="hint">
-            Compromisso da empresa: a cliente é opcional.
+            Compromisso da empresa: o nome é opcional.
           </span>
         </div>
       </div>
-      <CustomerPicker
-        id="ap-customerId"
-        label={v.kind === 'atendimento' ? 'Cliente *' : 'Cliente'}
-        value={v.customerId}
-        onChange={(id) => put('customerId', id)}
-        error={errors.fields.customerId}
+      <Field
+        id="ap-customerName"
+        label={v.kind === 'atendimento' ? 'Nome *' : 'Nome'}
+        placeholder="Nome da cliente"
+        autoComplete="off"
+        value={v.customerName}
+        onChange={(e) => put('customerName', e.target.value)}
+        error={errors.fields.customerName}
       />
       <Field
         id="ap-notes"

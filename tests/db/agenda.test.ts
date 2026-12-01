@@ -132,7 +132,8 @@ describe('agenda e provas', () => {
         [{ date: '2026-02-31' }, 'DATA_OBRIGATORIA', 'date'],
         [{ time: '' }, 'HORARIO_OBRIGATORIO', 'time'],
         [{ time: '25:00' }, 'HORARIO_OBRIGATORIO', 'time'],
-        [{ kind: 'atendimento', notes: null }, 'CLIENTE_OBRIGATORIA', 'customerId'],
+        [{ kind: 'atendimento', notes: null }, 'NOME_CONTATO_OBRIGATORIO', 'customerName'],
+        [{ kind: 'atendimento', notes: null, customerName: '  ' }, 'NOME_CONTATO_OBRIGATORIO', 'customerName'],
         [{ kind: 'interno', notes: '  ' }, 'OBSERVACAO_OBRIGATORIA', 'notes'],
         [{ kind: 'servico', notes: null }, 'OBSERVACAO_OBRIGATORIA', 'notes'],
         [{ customerId: '00000000-0000-0000-0000-000000000000' }, 'NAO_ENCONTRADO', undefined],
@@ -149,6 +150,11 @@ describe('agenda e provas', () => {
       expect(a.startsAt).toBe(`${today}T08:00:00-03:00`)
       const at = await appt(atend, { date: today, time: '07:30', kind: 'atendimento', customerId: cust.id, notes: null })
       expect(at).toMatchObject({ title: 'Atendimento', internal: false, customerId: cust.id })
+      const livre = await appt(atend, { date: today, time: '11:00', kind: 'atendimento', customerId: null, customerName: ' Paula Reis ', notes: null })
+      expect(livre).toMatchObject({ customerId: null, customerName: 'Paula Reis', title: 'Atendimento' })
+      const [d0] = await range(atend, today, today)
+      expect(d0.items.find((i) => i.id === livre.id)).toMatchObject({ customer: null, contactName: 'Paula Reis' })
+      await as(atend, 'public.cancel_appointment($1)', [livre.id])
       const sv = await appt(atend, { date: today, time: '09:00', kind: 'servico', customerId: cust.id, notes: '' })
       expect(sv.title).toBe('Serviço')
 

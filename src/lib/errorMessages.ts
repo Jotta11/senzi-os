@@ -64,6 +64,11 @@ export const ERROR_MESSAGES: Record<string, string> = {
   ORDEM_NAO_ENCONTRADA: 'Ordem de serviço não encontrada.',
   ORDEM_JA_CONCLUIDA: 'Esta ordem já foi concluída.',
   CUSTO_INVALIDO: 'Informe um custo igual ou maior que zero.',
+  // Peguei da Amiga
+  PROPRIETARIA_OBRIGATORIA: 'Escolha a proprietária da peça (Peguei da Amiga).',
+  PERCENTUAL_INVALIDO: 'Informe um percentual entre 0 e 100.',
+  NOME_PROPRIETARIA_OBRIGATORIO: 'Informe o nome completo da proprietária.',
+  NOME_CONTATO_OBRIGATORIO: 'Informe o nome da cliente.',
 }
 
 export const GENERIC_ERROR = 'Algo deu errado. Tente novamente.'

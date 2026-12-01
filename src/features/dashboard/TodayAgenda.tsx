@@ -46,9 +46,10 @@ export function TodayAgenda({ items }: { items: AgendaItem[] }) {
           {items.map((i) => {
             const k = AG_KIND[i.kind]
             const to = target(i)
-            const title = i.internal ? i.title : i.customer ? `${k.label} — ${i.customer.fullName}` : i.title || k.label
+            const who = i.customer?.fullName ?? i.contactName
+            const title = i.internal ? i.title : who ? `${k.label} — ${who}` : i.title || k.label
             const codes = i.garments.map((g) => g.code).join(', ')
-            const extra = i.notes ?? (!i.internal && i.customer && i.title !== k.label ? i.title : null)
+            const extra = i.notes ?? (!i.internal && who && i.title !== k.label ? i.title : null)
             const cls = ['dash-ag-item', i.internal && 'is-internal', i.state === 'concluido' && 'is-done'].filter(Boolean).join(' ')
             const canPickup = i.kind === 'retirada' && !!i.reservation && can('reserva.pickup') && (i.pendingPickupItems ?? 0) > 0 && i.state === 'agendado'
             const canReturn = i.kind === 'devolucao' && !!i.reservation && can('reserva.return') && (i.itemsOut ?? 0) > 0 && i.state === 'agendado'

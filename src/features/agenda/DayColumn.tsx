@@ -23,6 +23,7 @@ export type DayColumnProps = {
 /** Linha 3 do cartão: nome da cliente; sem cliente, o título (se for diferente do rótulo do tipo). */
 function lineThree(i: AgendaItem): string | null {
   if (i.customer) return i.customer.fullName
+  if (i.contactName) return i.contactName
   return i.title && i.title !== AG_KIND[i.kind].label ? i.title : null
 }
 

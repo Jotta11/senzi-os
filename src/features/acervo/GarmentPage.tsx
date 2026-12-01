@@ -6,6 +6,7 @@ import { useGarmentMaintenances } from '@/data/hooks-operacao'
 import { useGarmentReservations } from '@/data/hooks-reservas'
 import { BLOCK_KIND, FIT_RUNS_LABEL, GARMENT_STATE, LENGTH_LABEL, STRETCH_LABEL } from '@/data/labels'
 import type { Garment } from '@/data/types'
+import { paSharePercent, splitRevenue } from '@/domain/amiga'
 import { brl, dateBR } from '@/lib/format'
 import { useToday } from '@/lib/useToday'
 import { useAppHref } from '@/shell/appPath'
@@ -23,6 +24,7 @@ import { MeasurementsModal } from './MeasurementsModal'
 import { PhotosPanel } from './PhotosPanel'
 import './acervo.css'
 import './garment.css'
+import '../amiga/amiga.css'
 
 type TabKey = 'calendario' | 'fotos' | 'historico' | 'reservas' | 'provas' | 'manutencoes' | 'financeiro' | 'medidas'
 type Dialog = 'edit' | 'block' | 'fit' | 'measure' | 'delete' | null
@@ -193,7 +195,7 @@ function Ficha({ garment: g }: { garment: Garment }) {
         <div className="gp-profile">
           <SideCard garment={g} />
           <div className="gp-main">
-            {canCost ? <EconomicsBand garment={g} /> : <AvailabilityBand garment={g} />}
+            {canCost ? g.amiga ? <AmigaBand garment={g} /> : <EconomicsBand garment={g} /> : <AvailabilityBand garment={g} />}
             <Tabs label="Ficha da peça" tabs={tabs} selected={selected} onSelect={selectTab} className="gp-tabs" />
           </div>
         </div>
@@ -268,6 +270,7 @@ function SideCard({ garment: g }: { garment: Garment }) {
             <span>Livre e sem compromissos futuros.</span>
           </div>
         ) : null}
+        {g.amiga && <AmigaNote garment={g} />}
         <dl className="gp-kv">
           {rows.map(([k, val]) => (
             <div key={k}>
@@ -286,6 +289,22 @@ function SideCard({ garment: g }: { garment: Garment }) {
         )}
       </div>
     </aside>
+  )
+}
+
+/** Peça do Peguei da Amiga: proprietária e percentual acordado, com atalho para a aba. */
+function AmigaNote({ garment: g }: { garment: Garment }) {
+  const href = useAppHref()
+  const a = g.amiga!
+  const pct = paSharePercent(a)
+  return (
+    <div className="note info">
+      <Icon name="coracao" size={15} />
+      <span>
+        <b>Peguei da Amiga.</b> Peça de <Link to={href(`/acervo/amiga?dona=${a.ownerId}`)}>{a.ownerName}</Link> · {pct.toLocaleString('pt-BR')}% para ela
+        {a.payoutMode === 'credito' ? ' (Crédito Senzi)' : ' (Pix)'}.
+      </span>
+    </div>
   )
 }
 
@@ -338,6 +357,29 @@ function EconomicsBand({ garment: g }: { garment: Garment }) {
           value: v(rentals === 0 || e?.payback == null ? '—' : times(e.payback)),
           note: recovered ? 'investimento recuperado' : missing ? `faltam ${missing} ${missing === 1 ? 'locação' : 'locações'}` : 'sem custo registrado',
         },
+      ]}
+    />
+  )
+}
+
+/** Peça PA com `acervo.cost`: locações, receita e a divisão entre a amiga e a Senzi (percentual atual). */
+function AmigaBand({ garment: g }: { garment: Garment }) {
+  const ids = useMemo(() => [g.id], [g.id])
+  const econ = useGarmentEconomics(ids, true)
+  const e = econ.data?.[0]
+  const pending = !econ.data
+  const v = (s: string) => (pending ? '—' : s)
+  const pct = paSharePercent(g.amiga!)
+  const split = splitRevenue(e?.revenue ?? 0, pct)
+  const rentals = e?.rentals ?? 0
+  return (
+    <KpiBand
+      busy={pending}
+      items={[
+        { label: 'Locações', value: v(String(rentals)), note: e?.lastRental ? `última ${dateBR(e.lastRental).slice(0, 5)}` : 'nenhuma ainda' },
+        { label: 'Receita gerada', value: v(brl(e?.revenue ?? 0, { cents: false })), note: 'líquido das locações' },
+        { label: 'Para a Senzi', value: v(brl(split.senzi, { cents: false })), note: `${(100 - pct).toLocaleString('pt-BR')}% da receita` },
+        { label: 'Para a amiga', value: v(brl(split.owner, { cents: false })), note: `${pct.toLocaleString('pt-BR')}% · ${g.amiga!.ownerName.split(' ')[0]}` },
       ]}
     />
   )

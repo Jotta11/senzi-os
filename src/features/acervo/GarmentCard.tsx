@@ -4,6 +4,7 @@ import { GARMENT_STATE } from '@/data/labels'
 import type { Garment } from '@/data/types'
 import { brl } from '@/lib/format'
 import { Badge, Silhouette } from '@/ui'
+import '../amiga/amiga.css'
 
 export type GarmentCardProps = {
   garment: Garment
@@ -32,6 +33,11 @@ export function GarmentCard({ garment: g, to }: GarmentCardProps) {
             <span className="sr-only">{st.label}</span>
           </Badge>
         </span>
+        {g.acervo === 'amiga' && (
+          <span className="pa-tag gc-pa" title={g.amiga ? `Peguei da Amiga · ${g.amiga.ownerName}` : 'Peguei da Amiga'}>
+            PA
+          </span>
+        )}
       </span>
       <span className="gc-meta">
         <span className="gc-code mono">{g.code}</span>

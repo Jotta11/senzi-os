@@ -4,6 +4,7 @@
  * Mesma interface e mesmos códigos de erro do banco (Plano 2B); o estado some ao recarregar a página.
  */
 import { agenda } from './mock/agenda'
+import { amigaMock } from './mock/amiga'
 import { acervoClientes } from './mock/acervoClientes'
 import { createMockCtx, type MockSourceOptions } from './mock/context'
 import { exceptionsMock } from './mock/exceptions'
@@ -21,5 +22,5 @@ export function createMockSource(opts: MockSourceOptions = {}): DataSource {
   const base = acervoClientes(ctx)
   const exc = exceptionsMock(ctx)
   const ag = agenda(ctx, base.createCustomer)
-  return { ...base, ...ag, ...reservas(ctx), ...operacao(ctx), ...financeiro(ctx), ...painel(ctx, ag), ...intel(ctx), listActiveAdmins: exc.listActiveAdmins, authorizeException: exc.authorize }
+  return { ...base, ...ag, ...reservas(ctx), ...operacao(ctx), ...financeiro(ctx), ...painel(ctx, ag), ...intel(ctx), ...amigaMock(ctx), listActiveAdmins: exc.listActiveAdmins, authorizeException: exc.authorize }
 }

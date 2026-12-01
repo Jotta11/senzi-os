@@ -16,8 +16,10 @@ export type Appointment = {
   title: string | null
   notes: string | null
   state: AppointmentState
-  /** Obrigatório se `kind != 'interno'` (manual); opcional se interno. */
+  /** Cliente cadastrada (compromissos de reserva/prova e atendimentos antigos). */
   customerId: string | null
+  /** Nome digitado no compromisso manual, sem cadastro de cliente. */
+  customerName?: string | null
   reservationId: string | null
   fittingId: string | null
   garmentId: string | null
@@ -35,6 +37,8 @@ export type AgendaItem = {
   time: string
   kind: AppointmentKind
   customer: Pick<Customer, 'id' | 'fullName'> | null
+  /** Nome digitado no compromisso manual (sem cadastro); `customer` tem prioridade na tela. */
+  contactName: string | null
   reservation: { id: string; code: string } | null
   fitting: { id: string; code: string } | null
   garments: Pick<Garment, 'id' | 'code' | 'name'>[]
@@ -60,7 +64,10 @@ export type AppointmentInput = {
   date: string
   time: string
   kind: 'atendimento' | 'servico' | 'interno'
+  /** Cliente cadastrada (mantida ao editar um compromisso antigo sem mudar o nome). */
   customerId: string | null
+  /** Nome da cliente, texto livre — obrigatório no Atendimento quando não há `customerId`. */
+  customerName?: string | null
   notes: string | null
 }
 

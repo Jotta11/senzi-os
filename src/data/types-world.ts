@@ -15,6 +15,7 @@ import type {
   Garment,
   Inspection,
   Maintenance,
+  PaOwner,
   Payable,
   Receivable,
   Reservation,
@@ -44,4 +45,6 @@ export type World = {
   receivables: Receivable[]
   exceptions: ExceptionAuthorization[]
   pinAttempts: { email: string; at: string; ok: boolean }[]
+  /** Proprietárias do Peguei da Amiga. */
+  paOwners: PaOwner[]
 }

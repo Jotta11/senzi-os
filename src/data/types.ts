@@ -4,6 +4,7 @@
  * a implementação (memória agora, banco no Plano 2B) fica por trás.
  * Datas puras em `aaaa-mm-dd`; instantes em ISO 8601.
  */
+import type { AcervoOwner, GarmentAmiga, GarmentAmigaInput } from './types-amiga'
 
 export type SizeEquiv = 'PP' | 'P' | 'M' | 'G' | 'GG' | 'U'
 export type GarmentLength = 'curto' | 'midi' | 'longo'
@@ -102,6 +103,10 @@ export type Garment = {
   blocks: GarmentBlock[]
   /** Mais recente primeiro. */
   history: GarmentHistoryEntry[]
+  /** Acervo dono da peça: Senzi (SZ) ou Peguei da Amiga (PA). */
+  acervo: AcervoOwner
+  /** Proprietária e percentual — só nas peças do Peguei da Amiga. */
+  amiga: GarmentAmiga | null
 }
 
 export type GarmentFilters = {
@@ -164,6 +169,10 @@ export type GarmentInput = {
   retailReference: number | null
   cleaningDays: number | null
   location: string
+  /** Padrão `senzi`. Mudar o acervo troca o prefixo do código (SZ-/PA-). */
+  acervo?: AcervoOwner
+  /** Obrigatório quando `acervo === 'amiga'`; ignorado (e apagado) nas peças da Senzi. */
+  amiga?: GarmentAmigaInput | null
 }
 
 /** Caimento observado (FitModal) — inclui a observação de caimento da ficha. */
@@ -175,6 +184,7 @@ export * from './types-reservas'
 export * from './types-operacao'
 export * from './types-financeiro'
 export * from './types-painel'
+export * from './types-amiga'
 
 /* ------------------------------------------------------------------ clientes */
 
@@ -335,6 +345,10 @@ export type SourceErrorCode =
   | 'ORDEM_NAO_ENCONTRADA'
   | 'ORDEM_JA_CONCLUIDA'
   | 'CUSTO_INVALIDO'
+  | 'PROPRIETARIA_OBRIGATORIA'
+  | 'PERCENTUAL_INVALIDO'
+  | 'NOME_PROPRIETARIA_OBRIGATORIO'
+  | 'NOME_CONTATO_OBRIGATORIO'
 
 export type SourceIssue = { code: SourceErrorCode; field?: string }
 

@@ -28,3 +28,5 @@ export const CategoriesPage = screen(() => import('@/features/financeiro/Categor
 export const OperacaoPage = screen(() => import('@/features/operacao/OperacaoPage'), 'OperacaoPage')
 export const IntelPage = screen(() => import('@/features/inteligencia/IntelPage'), 'IntelPage')
 export const ConfigPage = screen(() => import('@/features/config/ConfigPage'), 'ConfigPage')
+export const AmigaPage = screen(() => import('@/features/amiga/AmigaPage'), 'AmigaPage')
+export const AmigaContractPrint = screen(() => import('@/features/amiga/AmigaContractPrint'), 'AmigaContractPrint')

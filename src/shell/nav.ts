@@ -17,6 +17,7 @@ export const NAV: NavItem[] = [
     children: [
       { path: '/acervo', icon: 'acervo', label: 'Vestidos', perm: 'acervo.view' },
       { path: '/acervo/bolsas', icon: 'acervo', label: 'Bolsas', perm: 'acervo.view' },
+      { path: '/acervo/amiga', icon: 'coracao', label: 'Peguei da Amiga', perm: 'acervo.view' },
     ],
   },
   { path: '/clientes', icon: 'clientes', label: 'Clientes', perm: 'cliente.view' },

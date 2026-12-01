@@ -172,6 +172,8 @@ export function buildGarments(today: string): Garment[] {
       photos: [],
       blocks: [],
       history,
+      acervo: 'senzi',
+      amiga: null,
     }
   })
 }

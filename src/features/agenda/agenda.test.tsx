@@ -89,7 +89,7 @@ describe('Agenda — kanban de dias', () => {
 
   it('chip Prova esconde os outros tipos mas mantém os blocos de acervo', async () => {
     const source = newSource()
-    const g = (await source.searchGarments({}, { limit: 1, offset: 0 })).items[0]!
+    const g = (await source.searchGarments({ q: 'SZ-' }, { limit: 1, offset: 0 })).items[0]!
     await source.blockGarment(g.id, TODAY, addDays(TODAY, 1), 'Teste')
     const user = userEvent.setup()
     renderPreview('/preview/agenda', source)
@@ -107,7 +107,7 @@ describe('Agenda — kanban de dias', () => {
 
   it('"+N peças" aparece no dia com 5 ou mais blocos de acervo', async () => {
     const source = newSource()
-    const gs = (await source.searchGarments({}, { limit: 6, offset: 0 })).items
+    const gs = (await source.searchGarments({ q: 'SZ-' }, { limit: 6, offset: 0 })).items
     const day = addDays(TODAY, 20)
     for (const g of gs) await source.blockGarment(g.id, day, day, 'Teste')
     const more = (await source.agendaRange(day, day))[0]!.moreBlocks
@@ -153,15 +153,15 @@ describe('Agenda — novo compromisso', () => {
     expect(within(today).getByText('Interno')).toBeInTheDocument()
   })
 
-  it('sem Interno e sem cliente mostra "Selecione a cliente." no campo', async () => {
+  it('sem Interno e sem nome mostra "Informe o nome da cliente." no campo', async () => {
     const user = userEvent.setup()
     renderPreview('/preview/agenda')
     await dayRegion('domingo, 25/10')
     await user.click(screen.getByRole('button', { name: /Novo compromisso/ }))
     const dlg = await screen.findByRole('dialog', { name: 'Novo compromisso' })
     await user.click(within(dlg).getByRole('button', { name: 'Salvar' }))
-    expect(await within(dlg).findByText('Selecione a cliente.')).toBeInTheDocument()
-    expect(within(dlg).getByRole('combobox', { name: /Cliente/ })).toHaveAttribute('aria-invalid', 'true')
+    expect(await within(dlg).findByText('Informe o nome da cliente.')).toBeInTheDocument()
+    expect(within(dlg).getByRole('textbox', { name: /Nome/ })).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('Serviço sem cliente exige observação', async () => {
@@ -175,26 +175,18 @@ describe('Agenda — novo compromisso', () => {
     expect(await within(dlg).findByText('Escreva a observação.')).toBeInTheDocument()
   })
 
-  it('Atendimento com cliente: busca por teclado, Enter escolhe sem enviar o formulário', async () => {
+  it('Atendimento só com o nome digitado (sem cadastro de cliente) aparece no cartão', async () => {
     const user = userEvent.setup()
     renderPreview('/preview/agenda')
     await dayRegion('domingo, 25/10')
     await user.click(screen.getByRole('button', { name: /Novo compromisso/ }))
     const dlg = await screen.findByRole('dialog', { name: 'Novo compromisso' })
-    const box = within(dlg).getByRole('combobox', { name: /Cliente/ })
-    await user.type(box, 'Mari')
-    const list = await within(dlg).findByRole('listbox')
-    const opts = await within(list).findAllByRole('option')
-    expect(opts.length).toBeGreaterThan(0)
-    await user.keyboard('{ArrowDown}{Enter}')
-    // Enter não envia: o diálogo continua aberto e a cliente fica escolhida
-    expect(screen.getByRole('dialog', { name: 'Novo compromisso' })).toBeInTheDocument()
-    await waitFor(() => expect((box as HTMLInputElement).value).toMatch(/Mari/))
-    expect(within(dlg).queryByRole('listbox')).toBeNull()
+    expect(within(dlg).queryByRole('combobox', { name: /Cliente/ })).toBeNull()
+    await user.type(within(dlg).getByRole('textbox', { name: /Nome/ }), 'Paula Reis')
     await user.click(within(dlg).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
     const today = await dayRegion('domingo, 25/10')
-    expect(await within(today).findAllByText('Atendimento')).not.toHaveLength(0)
+    expect(await within(today).findByText('Paula Reis')).toBeInTheDocument()
   })
 
   it('perfil Atendimento cria um compromisso de ponta a ponta; sem agenda.manage não há botão nem edição', async () => {
@@ -262,19 +254,13 @@ describe('CustomerPicker', () => {
     expect(await screen.findByRole('listbox')).toBeInTheDocument()
   })
 
-  it('Esc fecha só a lista: o modal continua aberto', async () => {
+  it('Esc fecha só a lista', async () => {
     const user = userEvent.setup()
-    renderPreview('/preview/agenda')
-    await dayRegion('domingo, 25/10')
-    await user.click(screen.getByRole('button', { name: /Novo compromisso/ }))
-    const dlg = await screen.findByRole('dialog', { name: 'Novo compromisso' })
-    await user.click(within(dlg).getByRole('combobox', { name: /Cliente/ }))
-    await within(dlg).findByRole('listbox')
+    render(<Harness onCreate={vi.fn()} />)
+    await user.click(screen.getByRole('combobox', { name: 'Cliente' }))
+    expect(await screen.findByRole('listbox')).toBeInTheDocument()
     await user.keyboard('{Escape}')
-    expect(within(dlg).queryByRole('listbox')).toBeNull()
-    expect(screen.getByRole('dialog', { name: 'Novo compromisso' })).toBeInTheDocument()
-    await user.keyboard('{Escape}')
-    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(screen.queryByRole('listbox')).toBeNull()
   })
 })
 

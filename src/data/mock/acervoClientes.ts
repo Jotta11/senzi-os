@@ -16,6 +16,8 @@ import {
   type CustomerMeasurement,
   type CustomerMeasurementInput,
   type Garment,
+  type GarmentAmiga,
+  type GarmentAmigaInput,
   type GarmentFilters,
   type GarmentState,
 } from '../types'
@@ -23,8 +25,8 @@ import { customerIssues, customerMeasurementIssues, fitIssues, garmentIssues, MA
 import { fail, projectCustomer, projectGarment, type MockCtx } from './context'
 import { recommendFor } from './recommend'
 
-const nextCode = (codes: string[], prefix: 'SZ' | 'CL') => {
-  const max = codes.reduce((m, c) => Math.max(m, Number(c.slice(prefix.length + 1)) || 0), 0)
+const nextCode = (codes: string[], prefix: 'SZ' | 'PA' | 'CL') => {
+  const max = codes.filter((c) => c.startsWith(`${prefix}-`)).reduce((m, c) => Math.max(m, Number(c.slice(prefix.length + 1)) || 0), 0)
   return `${prefix}-${String(max + 1).padStart(4, '0')}`
 }
 
@@ -50,6 +52,12 @@ export function acervoClientes(ctx: MockCtx): AcervoClientesSource {
     if (found) return found
     db.brands.push(n)
     return n
+  }
+  /** Dados PA gravados na peça (com o nome da proprietária); `NAO_ENCONTRADO` → proprietária inexistente. */
+  const amigaOf = (a: GarmentAmigaInput): GarmentAmiga => {
+    const o = db.paOwners.find((x) => x.id === a.ownerId)
+    if (!o) fail([{ code: 'PROPRIETARIA_OBRIGATORIA', field: 'paOwnerId' }])
+    return { ownerId: o.id, ownerName: o.fullName, percent: a.percent, creditPercent: a.creditPercent ?? null, payoutMode: a.payoutMode, entryDate: a.entryDate || null, referenceValue: a.referenceValue ?? null }
   }
   const setState = (g: Garment, to: GarmentState, reason: string) => {
     if (g.state === to) return
@@ -159,7 +167,9 @@ export function acervoClientes(ctx: MockCtx): AcervoClientesSource {
       run(() => {
         const issues = garmentIssues(input)
         if (issues.length) fail(issues)
-        const code = nextCode(db.garments.map((g) => g.code), 'SZ')
+        const pa = input.acervo === 'amiga'
+        const amiga = pa ? amigaOf(input.amiga!) : null
+        const code = nextCode(db.garments.map((g) => g.code), pa ? 'PA' : 'SZ')
         const g: Garment = {
           id: code.toLowerCase(),
           code,
@@ -180,7 +190,8 @@ export function acervoClientes(ctx: MockCtx): AcervoClientesSource {
           fitNotes: input.fitNotes,
           state: 'disponivel',
           rentalPrice: input.rentalPrice,
-          acquisitionCost: input.acquisitionCost,
+          // Peça da amiga não foi comprada pela Senzi: sem custo de aquisição (nem conta de compra).
+          acquisitionCost: pa ? null : input.acquisitionCost,
           retailReference: input.retailReference,
           cleaningDays: input.cleaningDays,
           location: input.location,
@@ -194,6 +205,8 @@ export function acervoClientes(ctx: MockCtx): AcervoClientesSource {
           photos: [],
           blocks: [],
           history: [{ at: ctx.now(), from: null, to: 'disponivel', reason: 'Peça cadastrada no acervo', userName: userName() }],
+          acervo: pa ? 'amiga' : 'senzi',
+          amiga,
         }
         db.garments.push(g)
         if (g.acquisitionCost && g.acquisitionCost > 0) {
@@ -221,7 +234,18 @@ export function acervoClientes(ctx: MockCtx): AcervoClientesSource {
         const g = garment(id)
         const issues = garmentIssues(input, true)
         if (issues.length) fail(issues)
-        const { brandName, categorySlug, ...rest } = input
+        const { brandName, categorySlug, acervo, amiga, ...rest } = input
+        const nextAcervo = acervo ?? g.acervo
+        if (nextAcervo === 'amiga' && (acervo !== undefined || amiga !== undefined)) {
+          // garmentIssues já exigiu `amiga` quando o acervo vira (ou continua) PA
+          g.amiga = amigaOf(amiga!)
+          rest.acquisitionCost = null
+        }
+        if (nextAcervo !== g.acervo) {
+          g.code = nextCode(db.garments.map((x) => x.code), nextAcervo === 'amiga' ? 'PA' : 'SZ')
+          g.acervo = nextAcervo
+          if (nextAcervo === 'senzi') g.amiga = null
+        }
         if (categorySlug !== undefined) {
           g.categoryName = categoryName(categorySlug)
           g.categorySlug = categorySlug

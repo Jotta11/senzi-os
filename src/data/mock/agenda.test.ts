@@ -58,12 +58,17 @@ describe('agenda', () => {
     expect(day!.moreBlocks).toBe(5)
   })
 
-  it('valida compromisso manual: Interno exige observação, Atendimento exige cliente', async () => {
+  it('valida compromisso manual: Interno exige observação, Atendimento exige nome', async () => {
     const src = newSource()
     const interno = await errorOf(src.createAppointment({ date: TODAY, time: '10:00', kind: 'interno', customerId: null, notes: '  ' }))
     expect(interno.code).toBe('OBSERVACAO_OBRIGATORIA')
     const atend = await errorOf(src.createAppointment({ date: TODAY, time: '10:00', kind: 'atendimento', customerId: null, notes: null }))
-    expect(atend.code).toBe('CLIENTE_OBRIGATORIA')
+    expect(atend.code).toBe('NOME_CONTATO_OBRIGATORIO')
+    // nome livre basta (sem cadastro de cliente)
+    const livre = await src.createAppointment({ date: TODAY, time: '10:00', kind: 'atendimento', customerId: null, customerName: ' Paula Reis ', notes: null })
+    expect(livre).toMatchObject({ customerId: null, customerName: 'Paula Reis', title: 'Atendimento' })
+    const [day] = await src.agendaRange(TODAY, TODAY)
+    expect(day!.items.find((i) => i.id === livre.id)).toMatchObject({ customer: null, contactName: 'Paula Reis' })
     expect((await errorOf(src.createAppointment({ date: '', time: '10:00', kind: 'interno', customerId: null, notes: 'x' }))).code).toBe('DATA_OBRIGATORIA')
     expect((await errorOf(src.createAppointment({ date: TODAY, time: '', kind: 'interno', customerId: null, notes: 'x' }))).code).toBe('HORARIO_OBRIGATORIO')
   })

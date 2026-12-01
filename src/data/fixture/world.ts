@@ -10,7 +10,7 @@ import { deriveGarmentState, effectiveCleaningDays, makeBlocks, realignOnReturn 
 import { diffDays } from '@/domain/dates'
 import { DEFAULT_SETTINGS } from '@/domain/settings'
 import { addDays } from '@/lib/format'
-import type { GarmentHistoryEntry, GarmentState } from '../types'
+import type { GarmentHistoryEntry, GarmentState, PaOwner } from '../types'
 import type { World } from '../types-world'
 import { renderContract } from '../mock/contract'
 import { buildCustomers } from './customers'
@@ -25,6 +25,41 @@ export type { World }
 
 const CHECKLIST = ['Manchas', 'Rasgos e furos', 'Costuras', 'Zíper e fechos', 'Aplicações e pedrarias', 'Barra', 'Odor', 'Desgaste do tecido', 'Forro', 'Alças e sustentação']
 const SEED = 20260913
+
+/**
+ * Peguei da Amiga na prévia: duas proprietárias e três vestidos do acervo que passam a ser delas (código PA-).
+ * Feito por último para não mexer no resto do mundo (reservas, financeiro e estados continuam iguais).
+ */
+const AMIGAS: { owner: PaOwner; garments: [string, number, number | null, 'pix' | 'credito', number][] }[] = [
+  {
+    owner: { id: 'pa-camila', fullName: 'Camila Ribeiro Duarte', cpf: '52998224725', rg: '1.234.567 SSP/TO', phone: '63992114455', email: 'camila.duarte@email.com', address: 'Quadra 104 Norte, Alameda 12, Lote 8, Palmas – TO', pixKey: 'camila.duarte@email.com', notes: null, createdAt: '' },
+    // nome da peça, % Pix, % Crédito, modalidade, valor de referência patrimonial
+    garments: [
+      ['Ostuni', 40, 50, 'pix', 7800],
+      ['Toscana', 35, 45, 'credito', 5200],
+    ],
+  },
+  {
+    owner: { id: 'pa-marina', fullName: 'Marina Albuquerque Sá', cpf: '11144477735', rg: null, phone: '63984307711', email: null, address: null, pixKey: '63984307711', notes: 'Prefere contato por WhatsApp.', createdAt: '' },
+    garments: [['Lecce', 30, null, 'pix', 3600]],
+  },
+]
+
+function buildAmiga(w: World): void {
+  let seq = 0
+  for (const { owner, garments } of AMIGAS) {
+    const o = { ...owner, createdAt: `${addDays(w.today, -150)}T11:00:00-03:00` }
+    w.paOwners.push(o)
+    for (const [name, percent, creditPercent, payoutMode, referenceValue] of garments) {
+      const g = w.garments.find((x) => x.name.endsWith(` ${name}`))
+      if (!g) continue
+      seq += 1
+      g.acervo = 'amiga'
+      g.code = `PA-${String(seq).padStart(4, '0')}`
+      g.amiga = { ownerId: o.id, ownerName: o.fullName, percent, creditPercent, payoutMode, entryDate: g.history.at(-1)?.at.slice(0, 10) ?? addDays(w.today, -120), referenceValue }
+    }
+  }
+}
 
 /** Dados fictícios completos, com datas relativas a `today` (`aaaa-mm-dd`). Sempre um objeto novo. */
 export function buildWorld(today: string): World {
@@ -54,6 +89,7 @@ export function buildWorld(today: string): World {
     receivables: [],
     exceptions: [],
     pinAttempts: [],
+    paOwners: [],
   }
 
   const refs = buildCurrent(w, rng)
@@ -72,6 +108,7 @@ export function buildWorld(today: string): World {
     c.stats = customerStats(c.id, w.reservations, today)
   }
   w.exceptions = w.reservations.flatMap((r) => r.authorizations.map((a) => ({ ...a })))
+  buildAmiga(w)
   for (const insp of [...w.inspections].sort((a, b) => b.inspectedAt.localeCompare(a.inspectedAt)).slice(0, 3)) {
     insp.photos = (['devolucao', 'detalhe'] as const).map((kind, i) => ({ id: `${insp.id}-f${i + 1}`, kind, url: `preview://inspecoes/${insp.id}/${kind}-${i + 1}.jpg` }))
   }

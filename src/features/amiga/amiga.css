@@ -1,0 +1,92 @@
+/* =====================================================================
+   Peguei da Amiga: seletor de acervo no formulário da peça, selo PA,
+   aba Peguei da Amiga (resumo, proprietárias, peças e locações) e contrato.
+   ===================================================================== */
+
+/* ------------------------------------------------ formulário da peça */
+.pa-acervo { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pa-acervo-l { font-size: 12px; font-weight: 600; color: var(--nevoa); }
+.pa-box { margin: 0; border: 1px solid var(--areia); border-radius: var(--r-md); padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); }
+.pa-box legend { padding: 0 6px; font-size: 12px; font-weight: 650; color: var(--cranberry); }
+.pa-box p { margin: 0; }
+
+/* ------------------------------------------------------- selo PA */
+.pa-tag {
+  display: inline-flex; align-items: center; gap: 4px;
+  font-size: 10.5px; font-weight: 650; letter-spacing: .04em; line-height: 1;
+  padding: 3px 6px; border-radius: 999px;
+  color: var(--cranberry); background: var(--surface); border: 1px solid var(--areia);
+}
+.gc-pa { position: absolute; right: 10px; top: 10px; box-shadow: 0 1px 2px rgba(28, 26, 24, .06); }
+@media (max-width: 640px) { .gc-pa { right: 6px; top: 6px; } }
+
+/* ----------------------------------------------------------- aba */
+.pa-tiles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 0; }
+.pa-tiles > div { background: var(--surface); border: 1px solid var(--areia); border-radius: var(--r-md); padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.pa-tiles dt { font-size: 12px; color: var(--nevoa); }
+.pa-tiles dd { margin: 0; }
+.pa-tiles .display { font-size: 24px; line-height: 1.1; }
+.pa-tiles .pa-tile-note { font-size: 11.5px; color: var(--nevoa); }
+
+.pa-owner { padding: 0; }
+.pa-owner-h { display: flex; align-items: flex-start; gap: 14px; padding: 14px 16px; border-bottom: 1px solid var(--areia); flex-wrap: wrap; }
+.pa-owner-h h2 { font-size: 18px; margin: 0; }
+.pa-owner-id { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1 1 260px; }
+.pa-owner-meta { font-size: 12px; color: var(--nevoa); display: flex; gap: 4px 12px; flex-wrap: wrap; }
+.pa-owner-sum { display: flex; gap: 18px; flex-wrap: wrap; margin: 0; }
+.pa-owner-sum > div { display: flex; flex-direction: column; gap: 1px; }
+.pa-owner-sum dt { font-size: 11px; color: var(--nevoa); }
+.pa-owner-sum dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.pa-owner-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-left: auto; }
+
+.pa-pieces { list-style: none; margin: 0; padding: 0; }
+.pa-piece { border-bottom: 1px solid var(--areia); }
+.pa-piece:last-child { border-bottom: none; }
+.pa-piece > button {
+  all: unset; box-sizing: border-box; cursor: pointer; width: 100%;
+  display: grid; grid-template-columns: 44px minmax(0, 1.6fr) repeat(4, minmax(0, 1fr)) 18px; gap: 12px; align-items: center;
+  padding: 10px 16px;
+}
+.pa-piece > button:hover { background: var(--surface-2); }
+.pa-piece > button:focus-visible { outline: 2px solid var(--vivo); outline-offset: -2px; }
+.pa-thumb { width: 44px; height: 58px; border-radius: 4px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--areia); display: block; }
+.pa-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pa-thumb .silhouette { width: 100%; height: 100%; }
+.pa-piece-nm { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.pa-piece-nm b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pa-piece-nm span { font-size: 11.5px; color: var(--nevoa); }
+.pa-num { display: flex; flex-direction: column; gap: 1px; text-align: right; font-variant-numeric: tabular-nums; }
+.pa-num small { font-size: 10.5px; color: var(--nevoa); }
+.pa-num b { font-weight: 600; }
+.pa-chev { color: var(--nevoa); transition: transform .15s; }
+.pa-piece[data-open="true"] .pa-chev { transform: rotate(90deg); }
+
+.pa-detail { padding: 4px 16px 16px 72px; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 16px; }
+.pa-detail h4 { margin: 0 0 6px; font-size: 12px; font-weight: 650; color: var(--nevoa); text-transform: uppercase; letter-spacing: .05em; }
+.pa-kv { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.pa-kv > div { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 10px; }
+.pa-kv dt { color: var(--nevoa); }
+.pa-kv dd { margin: 0; }
+.pa-rentals { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.pa-rentals th { text-align: left; font-weight: 600; color: var(--nevoa); font-size: 11.5px; padding: 4px 8px; border-bottom: 1px solid var(--areia); }
+.pa-rentals td { padding: 6px 8px; border-bottom: 1px solid var(--areia); vertical-align: top; }
+.pa-rentals tr:last-child td { border-bottom: none; }
+.pa-rentals .r { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pa-rentals tr[data-counted="false"] td { color: var(--nevoa); }
+
+@media (max-width: 960px) {
+  .pa-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pa-piece > button { grid-template-columns: 44px minmax(0, 1fr) minmax(0, auto) 18px; }
+  .pa-piece > button .pa-num.pa-opt { display: none; }
+  .pa-detail { grid-template-columns: 1fr; padding-left: 16px; }
+}
+@media (max-width: 640px) {
+  .pa-kv > div { grid-template-columns: 120px minmax(0, 1fr); }
+  .pa-rentals { display: block; overflow-x: auto; }
+}
+
+/* ------------------------------------------------------ contrato */
+.pa-ct-pick { display: flex; flex-direction: column; gap: 8px; }
+.pa-ct-pick ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.pa-ct-pick label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+.pa-ct-edit { width: 100%; min-height: 60vh; font: 12.5px/1.55 var(--f-mono); padding: 12px; border: 1px solid var(--areia); border-radius: var(--r-md); background: var(--surface); color: var(--tinta); resize: vertical; box-sizing: border-box; }

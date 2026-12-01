@@ -20,6 +20,7 @@ import type {
   PhotoKind,
   Recommendation,
 } from './types'
+import type { AmigaSource } from './source-amiga'
 import type { AgendaSource } from './source-agenda'
 import type { FinanceiroSource } from './source-financeiro'
 import type { OperacaoSource } from './source-operacao'
@@ -79,7 +80,7 @@ export interface AcervoClientesSource {
 }
 
 /** Única porta de dados das telas: interseção das interfaces de cada área (as próximas áreas entram aqui). */
-export type DataSource = AcervoClientesSource & AgendaSource & ReservasSource & ExceptionsSource & OperacaoSource & FinanceiroSource & PainelSource & IntelSource
+export type DataSource = AcervoClientesSource & AgendaSource & ReservasSource & ExceptionsSource & OperacaoSource & FinanceiroSource & PainelSource & IntelSource & AmigaSource
 
 const DataSourceContext = createContext<DataSource | null>(null)
 

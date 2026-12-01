@@ -105,7 +105,7 @@ describe('shell', () => {
   // (o componente segue em uso e testado na prévia, `preview.test.tsx`).
   it('todo item do menu (e submenu) tem tela real', () => {
     const paths = NAV.flatMap((n) => [n.path, ...(n.children ?? []).map((c) => c.path)])
-    const routed = ['/acervo/bolsas', '/financeiro/receber', '/financeiro/pagar', '/financeiro/categorias']
+    const routed = ['/acervo/bolsas', '/acervo/amiga', '/financeiro/receber', '/financeiro/pagar', '/financeiro/categorias']
     expect(paths.filter((p) => !(p in LIVE) && !routed.includes(p))).toEqual([])
   })
 

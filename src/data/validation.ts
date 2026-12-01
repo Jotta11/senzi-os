@@ -14,6 +14,7 @@ import type {
   FittingInput,
   GarmentInput,
   GarmentMeasurement,
+  PaOwnerInput,
   ReservationInput,
   SourceIssue,
 } from './types'
@@ -34,6 +35,35 @@ export function garmentIssues(input: Partial<GarmentInput>, partial = false): So
   }
   const c = input.cleaningDays
   if (c != null && !(Number.isInteger(c) && c >= 0 && c <= CLEANING_MAX)) out.push({ code: 'PARAMETRO_INVALIDO', field: 'cleaningDays' })
+  if (input.acervo !== undefined && input.acervo !== 'senzi' && input.acervo !== 'amiga') out.push({ code: 'PARAMETRO_INVALIDO', field: 'acervo' })
+  if (input.acervo === 'amiga' || (input.acervo === undefined && input.amiga)) out.push(...amigaIssues(input.amiga))
+  return out
+}
+
+const isPercent = (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 100
+
+/** Problemas dos dados Peguei da Amiga de uma peça PA (proprietária e percentual obrigatórios). */
+export function amigaIssues(a: GarmentInput['amiga']): SourceIssue[] {
+  const out: SourceIssue[] = []
+  if (!a?.ownerId) out.push({ code: 'PROPRIETARIA_OBRIGATORIA', field: 'paOwnerId' })
+  if (!isPercent(a?.percent)) out.push({ code: 'PERCENTUAL_INVALIDO', field: 'paPercent' })
+  if (a?.creditPercent != null && !isPercent(a.creditPercent)) out.push({ code: 'PERCENTUAL_INVALIDO', field: 'paCreditPercent' })
+  if (a && a.payoutMode !== 'pix' && a.payoutMode !== 'credito') out.push({ code: 'PARAMETRO_INVALIDO', field: 'paPayoutMode' })
+  if (a?.entryDate && !ISO_DATE.test(a.entryDate)) out.push({ code: 'PARAMETRO_INVALIDO', field: 'paEntryDate' })
+  if (a?.referenceValue != null && !(Number.isFinite(a.referenceValue) && a.referenceValue >= 0)) out.push({ code: 'PARAMETRO_INVALIDO', field: 'paReferenceValue' })
+  return out
+}
+
+/** Problemas do cadastro da proprietária (cadastro: tudo; edição com `partial`: só os campos enviados). */
+export function paOwnerIssues(input: Partial<PaOwnerInput>, partial = false): SourceIssue[] {
+  const out: SourceIssue[] = []
+  if ((!partial || 'fullName' in input) && (input.fullName ?? '').trim().length < 3) out.push({ code: 'NOME_PROPRIETARIA_OBRIGATORIO', field: 'fullName' })
+  const cpf = onlyDigits(input.cpf)
+  if (cpf && !isValidCPF(cpf)) out.push({ code: 'CPF_INVALIDO', field: 'cpf' })
+  const phone = onlyDigits(input.phone)
+  if (phone && !(phone.length === 10 || phone.length === 11)) out.push({ code: 'TELEFONE_INVALIDO', field: 'phone' })
+  const email = input.email?.trim()
+  if (email && !EMAIL_RE.test(email)) out.push({ code: 'EMAIL_INVALIDO', field: 'email' })
   return out
 }
 
@@ -143,8 +173,9 @@ export function appointmentIssues(input: AppointmentInput): SourceIssue[] {
   if (!isValidISODate(input.date)) out.push({ code: 'DATA_OBRIGATORIA', field: 'date' })
   if (!isValidTime(input.time)) out.push({ code: 'HORARIO_OBRIGATORIO', field: 'time' })
   const notes = input.notes?.trim()
-  if (input.kind === 'atendimento' && !input.customerId) out.push({ code: 'CLIENTE_OBRIGATORIA', field: 'customerId' })
-  else if (input.kind !== 'atendimento' && !input.customerId && !notes) out.push({ code: 'OBSERVACAO_OBRIGATORIA', field: 'notes' })
+  const named = !!input.customerId || !!input.customerName?.trim()
+  if (input.kind === 'atendimento' && !named) out.push({ code: 'NOME_CONTATO_OBRIGATORIO', field: 'customerName' })
+  else if (input.kind !== 'atendimento' && !named && !notes) out.push({ code: 'OBSERVACAO_OBRIGATORIA', field: 'notes' })
   return out
 }
 

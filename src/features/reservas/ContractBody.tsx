@@ -22,7 +22,7 @@ export function ContractBody({ text, className }: { text: string; className?: st
       annex = true
       return out.push(<h2 key={key} className="ct-h ct-annex">{line}</h2>)
     }
-    if (/^CLÁUSULA \d+/.test(line)) return out.push(<h2 key={key} className="ct-h">{line}</h2>)
+    if (/^CLÁUSULA \d+/.test(line) || line.startsWith('QUADRO-RESUMO')) return out.push(<h2 key={key} className="ct-h">{line}</h2>)
     if (annex && /^\d+\. [A-ZÀ-Ú ]+$/.test(line)) return out.push(<h3 key={key} className="ct-sub">{line}</h3>)
     if (/^Peça \d+ de \d+$/.test(line)) return out.push(<p key={key} className="ct-piece">{line}</p>)
     const item = /^(\d+\.\d+\.)\s(.*)$/.exec(line)
@@ -33,7 +33,7 @@ export function ContractBody({ text, className }: { text: string; className?: st
         </p>,
       )
     }
-    const party = /^(LOCADORA|LOCATÁRIA):\s(.*)$/.exec(line)
+    const party = /^(LOCADORA|LOCATÁRIA|CESSIONÁRIA|CEDENTE):\s(.*)$/.exec(line)
     if (party) {
       return out.push(
         <p key={key}>
@@ -41,10 +41,11 @@ export function ContractBody({ text, className }: { text: string; className?: st
         </p>,
       )
     }
-    if (/ — (LOCADORA|LOCATÁRIA)$/.test(line)) return out.push(<p key={key} className="ct-sign"><strong>{line}</strong></p>)
+    if (/ — (LOCADORA|LOCATÁRIA|CESSIONÁRIA|CEDENTE)$/.test(line)) return out.push(<p key={key} className="ct-sign"><strong>{line}</strong></p>)
     if (/^\(.\) /.test(line)) return out.push(<p key={key} className="ct-box">{line}</p>)
     const label = /^([^:]{2,48}):\s?(.*)$/.exec(line)
-    if (label && !line.endsWith('.')) {
+    // Frase longa terminada em ":" ("Pelo presente instrumento…, de um lado:") é parágrafo, não rótulo.
+    if (label && !line.endsWith('.') && !(label[2] === '' && label[1]!.length > 30)) {
       return out.push(
         <p key={key} className={label[1]!.startsWith('Assinatura') ? 'ct-sigline' : undefined}>
           <strong>{label[1]}:</strong> {label[2]}

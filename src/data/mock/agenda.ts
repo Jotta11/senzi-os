@@ -77,6 +77,7 @@ export function agenda(ctx: MockCtx, createCustomer: CreateCustomer): AgendaSour
     a.title = titleOf(input)
     a.notes = input.notes?.trim() || null
     a.customerId = input.customerId || null
+    a.customerName = a.customerId ? null : input.customerName?.trim() || null
     a.internal = input.kind === 'interno'
   }
 
@@ -90,6 +91,7 @@ export function agenda(ctx: MockCtx, createCustomer: CreateCustomer): AgendaSour
       time: a.startsAt.slice(11, 16),
       kind: a.kind,
       customer: c ? { id: c.id, fullName: c.fullName } : null,
+      contactName: a.customerName ?? null,
       reservation: r ? { id: r.id, code: r.code } : null,
       fitting: f ? { id: f.id, code: f.code } : null,
       garments: items.flatMap((i) => {
@@ -187,6 +189,7 @@ export function agenda(ctx: MockCtx, createCustomer: CreateCustomer): AgendaSour
           notes: null,
           state: 'agendado',
           customerId: null,
+          customerName: null,
           reservationId: null,
           fittingId: null,
           garmentId: null,

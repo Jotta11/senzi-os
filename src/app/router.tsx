@@ -9,6 +9,8 @@ import { RequirePerm } from '@/shell/RequirePerm'
 import {
   AcervoListPage,
   AgendaPage,
+  AmigaContractPrint,
+  AmigaPage,
   CategoriesPage,
   ClientesListPage,
   ConfigPage,
@@ -71,6 +73,22 @@ export const appRoutes: RouteObject[] = [
                 element: (
                   <RequirePerm perm="acervo.view">
                     <AcervoListPage group="bolsas" />
+                  </RequirePerm>
+                ),
+              },
+              {
+                path: '/acervo/amiga',
+                element: (
+                  <RequirePerm perm="acervo.view">
+                    <AmigaPage />
+                  </RequirePerm>
+                ),
+              },
+              {
+                path: '/acervo/amiga/contrato/:ownerId',
+                element: (
+                  <RequirePerm perm="acervo.view">
+                    <AmigaContractPrint />
                   </RequirePerm>
                 ),
               },

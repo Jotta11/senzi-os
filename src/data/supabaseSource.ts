@@ -7,6 +7,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import type { DataSource } from './source'
 import { photoSigner, supabaseAcervo } from './supabase/acervo'
 import { supabaseAgenda } from './supabase/agenda'
+import { supabaseAmiga } from './supabase/amiga'
 import { supabaseClientes } from './supabase/clientes'
 import { supabaseFinanceiro } from './supabase/financeiro'
 import { supabaseOperacao } from './supabase/operacao'
@@ -23,6 +24,7 @@ export function createSupabaseSource(client: SupabaseClient): DataSource {
     ...supabaseFinanceiro(client),
     ...supabaseOperacao(client, sign),
     ...supabasePainel(client),
+    ...supabaseAmiga(client, sign),
   }
   return source
 }

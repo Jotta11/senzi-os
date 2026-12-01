@@ -2,6 +2,8 @@ import type { RouteObject } from 'react-router'
 import { DashboardPage } from '@/features/dashboard/DashboardPage'
 import { AcervoListPage } from '@/features/acervo/AcervoListPage'
 import { GarmentPage } from '@/features/acervo/GarmentPage'
+import { AmigaContractPrint } from '@/features/amiga/AmigaContractPrint'
+import { AmigaPage } from '@/features/amiga/AmigaPage'
 import { AgendaPage } from '@/features/agenda/AgendaPage'
 import { OperacaoPage } from '@/features/operacao/OperacaoPage'
 import { CategoriesPage } from '@/features/financeiro/CategoriesPage'
@@ -33,6 +35,8 @@ export const previewRoutes: RouteObject = {
     { index: true, element: <DashboardPage /> },
     { path: 'acervo', element: <AcervoListPage /> },
     { path: 'acervo/bolsas', element: <AcervoListPage group="bolsas" /> },
+    { path: 'acervo/amiga', element: <AmigaPage /> },
+    { path: 'acervo/amiga/contrato/:ownerId', element: <AmigaContractPrint /> },
     { path: 'acervo/:id', element: <GarmentPage /> },
     { path: 'agenda', element: <AgendaPage /> },
     { path: 'clientes', element: <ClientesListPage /> },

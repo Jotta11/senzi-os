@@ -1,13 +1,16 @@
 import { useId, useState, type FormEvent } from 'react'
 import { usePermissions } from '@/auth/usePermissions'
 import { useBrands, useCategories, useCreateGarment, useUpdateGarment } from '@/data/hooks'
+import { useCreatePaOwner, usePaOwners } from '@/data/hooks-amiga'
 import { LENGTH_LABEL, SIZES } from '@/data/labels'
-import type { AcervoGroup, Garment, GarmentInput, GarmentLength, SizeEquiv } from '@/data/types'
-import { CLEANING_MAX, garmentIssues } from '@/data/validation'
+import type { AcervoGroup, AcervoOwner, Garment, GarmentInput, GarmentLength, PaOwnerInput, PaPayoutMode, SizeEquiv, SourceIssue } from '@/data/types'
+import { CLEANING_MAX, garmentIssues, paOwnerIssues } from '@/data/validation'
 import { colorHexFor } from '@/domain/colorNames'
+import { useToday } from '@/lib/useToday'
 import { Button, Field, Icon, Modal } from '@/ui'
 import { issuesToErrors, NO_ERRORS, numOrNull, sourceErrors, str, type FormErrors } from './formErrors'
 import './garment.css'
+import '../amiga/amiga.css'
 
 const FORM_ID = 'gf-form'
 const FIELDS = [
@@ -30,7 +33,22 @@ const FIELDS = [
   'location',
   'occasions',
   'fitNotes',
+  'acervo',
+  'paOwnerId',
+  'paPercent',
+  'paCreditPercent',
+  'paPayoutMode',
+  'paEntryDate',
+  'paReferenceValue',
+  'ownerName',
+  'ownerPhone',
+  'ownerCpf',
 ] as const
+
+/** Opção do seletor de proprietária que abre o cadastro rápido de uma nova. */
+const NEW_OWNER = '__nova'
+/** Campos do cadastro da proprietária → campos deste formulário. */
+const OWNER_FIELD: Record<string, string> = { fullName: 'ownerName', phone: 'ownerPhone', cpf: 'ownerCpf' }
 
 export type GarmentFormProps = {
   open: boolean
@@ -41,13 +59,15 @@ export type GarmentFormProps = {
   onCreated?(g: Garment): void
   /** Subtela de onde veio o cadastro (Vestidos / Bolsas): a Categoria só oferece as do grupo. Na edição vale o grupo da peça. */
   group?: AcervoGroup
+  /** Acervo já marcado no cadastro (a aba Peguei da Amiga abre com PA). */
+  defaultAcervo?: AcervoOwner
 }
 
 /**
  * Cadastro e edição da peça (protótipo `garmentForm`, campos gf-*). Validação no cliente igual à da fonte;
  * custos (aquisição e referência) só com `acervo.cost` — sem ela, nem são enviados na edição.
  */
-export function GarmentForm({ open, onClose, garment, onCreated, group }: GarmentFormProps) {
+export function GarmentForm({ open, onClose, garment, onCreated, group, defaultAcervo }: GarmentFormProps) {
   const editing = !!garment
   const noun = !editing && group === 'bolsas' ? 'bolsa' : 'peça'
   return (
@@ -66,13 +86,24 @@ export function GarmentForm({ open, onClose, garment, onCreated, group }: Garmen
         </>
       }
     >
-      {open && <GarmentFields garment={garment} group={group} onDone={onClose} onCreated={onCreated} />}
+      {open && <GarmentFields garment={garment} group={group} defaultAcervo={defaultAcervo} onDone={onClose} onCreated={onCreated} />}
     </Modal>
   )
 }
 
-function initial(g?: Garment) {
+function initial(g?: Garment, today = '', defaultAcervo: AcervoOwner = 'senzi') {
+  const a = g?.amiga
   return {
+    acervo: (g?.acervo ?? defaultAcervo) as AcervoOwner,
+    paOwnerId: a?.ownerId ?? '',
+    paPercent: str(a?.percent),
+    paCreditPercent: str(a?.creditPercent),
+    paPayoutMode: (a?.payoutMode ?? 'pix') as PaPayoutMode,
+    paEntryDate: a?.entryDate ?? (g ? '' : today),
+    paReferenceValue: str(a?.referenceValue),
+    ownerName: '',
+    ownerPhone: '',
+    ownerCpf: '',
     name: g?.name ?? '',
     categorySlug: g?.categorySlug ?? '',
     brandName: g?.brandName ?? '',
@@ -96,17 +127,34 @@ function initial(g?: Garment) {
 }
 type Values = ReturnType<typeof initial>
 
-function GarmentFields({ garment, group, onDone, onCreated }: { garment?: Garment; group?: AcervoGroup; onDone(): void; onCreated?(g: Garment): void }) {
+function GarmentFields({
+  garment,
+  group,
+  defaultAcervo,
+  onDone,
+  onCreated,
+}: {
+  garment?: Garment
+  group?: AcervoGroup
+  defaultAcervo?: AcervoOwner
+  onDone(): void
+  onCreated?(g: Garment): void
+}) {
   const { can } = usePermissions()
   const canCost = can('acervo.cost')
   const categories = useCategories()
   const brands = useBrands()
   const create = useCreateGarment()
   const update = useUpdateGarment(garment?.id ?? '')
+  const createOwner = useCreatePaOwner()
   const brandList = useId()
-  const [v, setV] = useState<Values>(() => initial(garment))
+  const today = useToday()
+  const [v, setV] = useState<Values>(() => initial(garment, today, defaultAcervo))
   const [errors, setErrors] = useState<FormErrors>(NO_ERRORS)
-  const busy = create.isPending || update.isPending
+  const busy = create.isPending || update.isPending || createOwner.isPending
+  const isPA = v.acervo === 'amiga'
+  const owners = usePaOwners(isPA)
+  const newOwner = isPA && (v.paOwnerId === NEW_OWNER || (owners.data != null && owners.data.length === 0))
 
   const all = categories.data ?? []
   const ownGroup = garment ? all.find((c) => c.slug === garment.categorySlug)?.group : group
@@ -124,9 +172,10 @@ function GarmentFields({ garment, group, onDone, onCreated }: { garment?: Garmen
   }
   const f = (k: keyof Values) => ({ id: `gf-${k}`, value: v[k], onChange: set(k), error: errors.fields[k] })
 
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault()
     if (busy) return
+    const ownerInput: PaOwnerInput = { fullName: v.ownerName.trim(), phone: v.ownerPhone.trim() || null, cpf: v.ownerCpf.trim() || null }
     const input: GarmentInput = {
       name: v.name.trim(),
       categorySlug,
@@ -146,22 +195,44 @@ function GarmentFields({ garment, group, onDone, onCreated }: { garment?: Garmen
         .filter(Boolean),
       fitNotes: v.fitNotes.trim(),
       rentalPrice: numOrNull(v.rentalPrice) ?? 0,
-      acquisitionCost: canCost ? numOrNull(v.acquisitionCost) : null,
+      // peça da amiga não foi comprada pela Senzi: sem custo de aquisição
+      acquisitionCost: canCost && !isPA ? numOrNull(v.acquisitionCost) : null,
       retailReference: canCost ? numOrNull(v.retailReference) : null,
       cleaningDays: numOrNull(v.cleaningDays),
       location: v.location.trim(),
+      acervo: v.acervo,
+      amiga: isPA
+        ? {
+            // a proprietária nova ainda não tem id: a validação usa um provisório e o id real entra depois do cadastro
+            ownerId: newOwner ? NEW_OWNER : v.paOwnerId,
+            percent: numOrNull(v.paPercent) ?? NaN,
+            creditPercent: numOrNull(v.paCreditPercent),
+            payoutMode: v.paPayoutMode,
+            entryDate: v.paEntryDate || null,
+            referenceValue: numOrNull(v.paReferenceValue),
+          }
+        : null,
     }
-    const issues = garmentIssues(input)
+    const ownerIssues: SourceIssue[] = newOwner ? paOwnerIssues(ownerInput).map((i) => ({ ...i, field: i.field && OWNER_FIELD[i.field] })) : []
+    const issues = [...garmentIssues(input), ...ownerIssues]
     if (issues.length) return setErrors(issuesToErrors(issues, FIELDS))
     setErrors(NO_ERRORS)
     const onError = (x: unknown) => setErrors(sourceErrors(x, FIELDS))
+    if (newOwner && input.amiga) {
+      try {
+        const o = await createOwner.mutateAsync(ownerInput)
+        input.amiga.ownerId = o.id
+        setV((p) => ({ ...p, paOwnerId: o.id, ownerName: '', ownerPhone: '', ownerCpf: '' }))
+      } catch (x) {
+        const errs = sourceErrors(x, [])
+        return setErrors({ fields: {}, top: errs.top })
+      }
+    }
     if (garment) {
       // sem acervo.cost os custos não são enviados (não apaga o que está gravado)
       const patch: Partial<GarmentInput> = { ...input }
-      if (!canCost) {
-        delete patch.acquisitionCost
-        delete patch.retailReference
-      }
+      if (!canCost || isPA) delete patch.acquisitionCost
+      if (!canCost) delete patch.retailReference
       update.mutate(patch, { onSuccess: onDone, onError })
     } else {
       create.mutate(input, { onSuccess: (g) => (onCreated ? onCreated(g) : onDone()), onError })
@@ -169,13 +240,65 @@ function GarmentFields({ garment, group, onDone, onCreated }: { garment?: Garmen
   }
 
   return (
-    <form id={FORM_ID} className="gp-form" onSubmit={submit} noValidate>
+    <form id={FORM_ID} className="gp-form" onSubmit={(e) => void submit(e)} noValidate>
       {errors.top && (
         <div className="note red" role="alert">
           <Icon name="alerta" size={15} />
           <span>{errors.top}</span>
         </div>
       )}
+      <div className="pa-acervo" role="group" aria-label="Acervo da peça">
+        <span className="pa-acervo-l">Acervo</span>
+        <div className="ac-seg">
+          {(
+            [
+              ['senzi', 'Senzi (SZ)'],
+              ['amiga', 'Peguei da Amiga (PA)'],
+            ] as const
+          ).map(([k, label]) => (
+            <button key={k} type="button" aria-pressed={v.acervo === k} onClick={() => setV((p) => ({ ...p, acervo: k }))}>
+              {label}
+            </button>
+          ))}
+        </div>
+        {garment && garment.acervo !== v.acervo && <span className="tiny muted">O código muda para {v.acervo === 'amiga' ? 'PA-' : 'SZ-'}… ao salvar.</span>}
+      </div>
+
+      {isPA && (
+        <fieldset className="pa-box">
+          <legend>Peguei da Amiga</legend>
+          <div className="fgrid g3c">
+            <Field as="select" label="Proprietária *" {...f('paOwnerId')} value={newOwner ? NEW_OWNER : v.paOwnerId}>
+              {!newOwner && !v.paOwnerId && <option value="">Escolha…</option>}
+              {(owners.data ?? []).map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.fullName}
+                </option>
+              ))}
+              <option value={NEW_OWNER}>+ Nova proprietária…</option>
+            </Field>
+            <Field label="% da amiga (Pix) *" type="number" inputMode="decimal" min={0} max={100} step="0.5" placeholder="40" {...f('paPercent')} />
+            <Field label="% em Crédito Senzi" type="number" inputMode="decimal" min={0} max={100} step="0.5" placeholder="opcional" {...f('paCreditPercent')} />
+            {newOwner && (
+              <>
+                <Field label="Nome da proprietária *" autoComplete="off" {...f('ownerName')} />
+                <Field label="Telefone" inputMode="tel" placeholder="(63) 99999-0000" {...f('ownerPhone')} />
+                <Field label="CPF" inputMode="numeric" {...f('ownerCpf')} hint="Demais dados na aba Peguei da Amiga" />
+              </>
+            )}
+            <Field as="select" label="Modalidade de recebimento" {...f('paPayoutMode')}>
+              <option value="pix">Repasse via Pix</option>
+              <option value="credito">Crédito Senzi</option>
+            </Field>
+            <Field label="Data de entrada" type="date" {...f('paEntryDate')} />
+            <Field label="Valor de referência patrimonial (R$)" type="number" inputMode="decimal" min={0} step="0.01" {...f('paReferenceValue')} />
+          </div>
+          <p className="tiny muted">
+            A amiga recebe o percentual da modalidade escolhida sobre o líquido de cada locação realizada desta peça; o restante fica com a Senzi.
+          </p>
+        </fieldset>
+      )}
+
       <div className="fgrid g3c">
         <Field label="Nome / modelo *" placeholder="Vestido Verona" autoComplete="off" {...f('name')} />
         <Field as="select" label="Categoria" {...f('categorySlug')} value={categorySlug}>
@@ -232,7 +355,7 @@ function GarmentFields({ garment, group, onDone, onCreated }: { garment?: Garmen
 
         {canCost && (
           <>
-            <Field label="Custo de aquisição (R$)" type="number" inputMode="decimal" min={0} step="0.01" {...f('acquisitionCost')} />
+            {!isPA && <Field label="Custo de aquisição (R$)" type="number" inputMode="decimal" min={0} step="0.01" {...f('acquisitionCost')} />}
             <Field label="Valor de referência (R$)" type="number" inputMode="decimal" min={0} step="0.01" {...f('retailReference')} />
           </>
         )}
