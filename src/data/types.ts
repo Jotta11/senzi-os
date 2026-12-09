@@ -238,6 +238,9 @@ export type Customer = {
   birthDate: string
   /** Só dígitos. */
   cpf: string
+  rg: string | null
+  /** Endereço completo com CEP, em texto livre. */
+  address: string | null
   city: string | null
   state: string | null
   leadSource: LeadSource | null
@@ -264,6 +267,9 @@ export type CustomerInput = {
   birthDate: string
   /** Com ou sem máscara. */
   cpf: string
+  rg?: string | null
+  /** Endereço completo com CEP, em texto livre. */
+  address?: string | null
   instagram?: string | null
   email?: string | null
   city?: string | null

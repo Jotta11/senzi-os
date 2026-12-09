@@ -271,10 +271,12 @@ function SideCard({ customer: c, canEdit }: { customer: Customer; canEdit: boole
         '—'
       ),
     ],
-    ['Instagram', dash(c.instagram)],
     ['E-mail', c.email ? <a href={`mailto:${c.email}`}>{c.email}</a> : '—'],
     ['Nascimento', c.birthDate ? dateBR(c.birthDate) : '—'],
     ['CPF', <span className="mono cp-cpf">{canEdit ? maskCPF(c.cpf) : hideCPF(c.cpf)}</span>],
+    ['RG', dash(c.rg)],
+    ['Endereço', dash(c.address)],
+    ['Instagram', dash(c.instagram)],
     ['Origem', c.leadSource ? LEAD_SOURCE_LABEL[c.leadSource] : '—'],
     ['Tamanho', <b>{m?.usualSize ?? '—'}</b>],
     [

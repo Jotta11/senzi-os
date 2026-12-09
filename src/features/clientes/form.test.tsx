@@ -226,17 +226,18 @@ describe('Edição de cliente', () => {
     expect(await within(dlg).findByRole('region', { name: 'Peça escolhida' })).toHaveTextContent('Vestido Verona')
     expect(within(dlg).getByRole('button', { name: 'Remover Verde' })).toBeInTheDocument()
 
-    await userEvent.clear(input(dlg, /^Cidade/))
-    await userEvent.type(input(dlg, /^Cidade/), 'Gurupi')
+    await userEvent.type(input(dlg, /^RG/), '1.234.567 SSP/TO')
+    await userEvent.type(input(dlg, /^Endereço completo/), 'Quadra 104 Norte, Lote 8 — CEP 77006-000')
     await userEvent.click(within(dlg).getByRole('button', { name: 'Salvar' }))
     await waitFor(() => expect(onClose).toHaveBeenCalled())
     const patch = update.mock.calls[0]![1]
     expect(update.mock.calls[0]![0]).toBe('cl-0001')
-    expect(patch.city).toBe('Gurupi')
+    expect(patch.rg).toBe('1.234.567 SSP/TO')
+    expect(patch.address).toBe('Quadra 104 Norte, Lote 8 — CEP 77006-000')
     expect(patch.cpf).toBe('52998224725')
     expect(patch.measurement).toBeUndefined() // medidas iguais: não cria versão nova
     const after = (await src.getCustomer('cl-0001'))!
-    expect(after.city).toBe('Gurupi')
+    expect(after).toMatchObject({ rg: '1.234.567 SSP/TO', address: 'Quadra 104 Norte, Lote 8 — CEP 77006-000', city: 'Palmas' })
     expect(after.measurements).toHaveLength(mariana.measurements.length)
   })
 

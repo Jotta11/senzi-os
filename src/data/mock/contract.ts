@@ -34,6 +34,8 @@ export function renderContract(world: World, r: Reservation, date?: string): str
   const cpf = c?.cpf ? maskCPF(c.cpf) : BLANK
   const phone = c?.phone ? maskPhone(c.phone) : BLANK
   const city = c?.city ? `${c.city}${c.state ? `/${c.state}` : ''}` : BLANK
+  const address = c?.address?.trim()
+  const residence = address ? `residente e domiciliada em ${address}` : `residente e domiciliada em ${city}, endereço completo ${LONG_BLANK}`
   const insta = c?.instagram ? (c.instagram.startsWith('@') ? c.instagram : `@${c.instagram}`) : BLANK
   const pieces = r.items.map((i) => ({ item: i, g: world.garments.find((x) => x.id === i.garmentId) }))
   // "vestido Sorrento" (nome já começa pela categoria) ou "vestido longo Noir".
@@ -84,7 +86,7 @@ export function renderContract(world: World, r: Reservation, date?: string): str
     '',
     'Pelo presente instrumento particular, as partes:',
     `LOCADORA: ${STORE.name}, inscrita no CNPJ sob nº ${STORE.cnpj}, com sede em ${STORE.address}, doravante denominada SENZI ou LOCADORA.`,
-    `LOCATÁRIA: ${name.toUpperCase()}, nascida em ${c?.birthDate ? dateBR(c.birthDate) : BLANK}, inscrita no CPF sob nº ${cpf}, RG nº ${BLANK}, residente e domiciliada em ${city}, endereço completo ${LONG_BLANK}, telefone/WhatsApp ${phone}, e-mail ${c?.email || BLANK}, Instagram ${insta}.`,
+    `LOCATÁRIA: ${name.toUpperCase()}, nascida em ${c?.birthDate ? dateBR(c.birthDate) : BLANK}, inscrita no CPF sob nº ${cpf}, RG nº ${c?.rg?.trim() || BLANK}, ${residence}, telefone/WhatsApp ${phone}, e-mail ${c?.email || BLANK}, Instagram ${insta}.`,
     'Celebram o presente Contrato de Locação de Vestuário e Acessórios, mediante as condições seguintes.',
     '',
     'CLÁUSULA 1 — DO OBJETO',

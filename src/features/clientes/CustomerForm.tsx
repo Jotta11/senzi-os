@@ -16,13 +16,13 @@ export const REQUIRED_NOTE = 'Nome, telefone, nascimento e CPF são obrigatório
 /** Campos com mensagem própria (os ids são `cf-<campo>`), na ordem da tela — o primeiro com erro recebe o foco. */
 const FIELDS = [
   'fullName',
-  'phone',
   'birthDate',
   'cpf',
-  'instagram',
+  'rg',
+  'phone',
   'email',
-  'city',
-  'state',
+  'address',
+  'instagram',
   'leadSource',
   'notes',
   'usualSize',
@@ -87,10 +87,10 @@ function initial(c: Customer | undefined, ideal: string | null) {
     phone: c?.phone ?? '',
     birthDate: c?.birthDate ?? '',
     cpf: c?.cpf ?? '',
+    rg: c?.rg ?? '',
+    address: c?.address ?? '',
     instagram: c?.instagram ?? '',
     email: c?.email ?? '',
-    city: c?.city ?? '',
-    state: c?.state ?? '',
     leadSource: (c?.leadSource ?? '') as LeadSource | '',
     notes: c?.notes ?? '',
     idealGarmentId: c ? c.idealGarmentId : ideal,
@@ -180,10 +180,10 @@ function CustomerFields({
       phone: onlyDigits(v.phone),
       birthDate: v.birthDate,
       cpf: onlyDigits(v.cpf),
-      instagram: instagramOf(v.instagram),
+      rg: orNull(v.rg),
       email: orNull(v.email),
-      city: orNull(v.city),
-      state: orNull(v.state)?.toUpperCase() ?? null,
+      address: orNull(v.address),
+      instagram: instagramOf(v.instagram),
       leadSource: v.leadSource || null,
       notes: orNull(v.notes),
       idealGarmentId: v.idealGarmentId,
@@ -238,16 +238,6 @@ function CustomerFields({
         <legend>Dados</legend>
         <div className="cf-grid cf-g4">
           <Field label="Nome completo *" autoComplete="off" placeholder="Mariana Fontes Ribeiro" {...f('fullName')} />
-          <Field
-            label="Telefone / WhatsApp *"
-            type="tel"
-            inputMode="tel"
-            autoComplete="off"
-            placeholder="(63) 99612-4478"
-            {...f('phone')}
-            value={maskPhone(v.phone)}
-            onChange={(e) => put('phone', phoneDigits(e.target.value))}
-          />
           <Field label="Data de nascimento *" type="date" max={todayISO()} {...f('birthDate')} />
           <Field
             label="CPF *"
@@ -259,16 +249,33 @@ function CustomerFields({
             value={maskCPF(v.cpf)}
             onChange={(e) => put('cpf', onlyDigits(e.target.value).slice(0, 11))}
           />
-          <Field label="Instagram" placeholder="@usuaria" autoComplete="off" {...f('instagram')} />
-          <Field label="E-mail" type="email" autoComplete="off" placeholder="nome@email.com" {...f('email')} />
-          <Field label="Cidade" placeholder="Palmas" {...f('city')} />
+          <Field label="RG" autoComplete="off" placeholder="1.234.567 SSP/TO" {...f('rg')} />
           <Field
-            label="UF"
-            maxLength={2}
-            placeholder="TO"
-            {...f('state')}
-            onChange={(e) => put('state', e.target.value.replace(/[^a-z]/gi, '').toUpperCase().slice(0, 2))}
+            label="Telefone *"
+            type="tel"
+            inputMode="tel"
+            autoComplete="off"
+            placeholder="(63) 99612-4478"
+            {...f('phone')}
+            value={maskPhone(v.phone)}
+            onChange={(e) => put('phone', phoneDigits(e.target.value))}
           />
+          <Field label="E-mail" type="email" autoComplete="off" placeholder="nome@email.com" {...f('email')} />
+          <Field
+            as="textarea"
+            full
+            label="Endereço completo com CEP"
+            autoComplete="off"
+            placeholder="Quadra 104 Norte, Alameda 12, Lote 8 — Palmas/TO — CEP 77006-000"
+            {...f('address')}
+          />
+        </div>
+      </fieldset>
+
+      <fieldset className="cf-sec">
+        <legend>Outras informações</legend>
+        <div className="cf-grid cf-g4">
+          <Field label="Instagram" placeholder="@usuaria" autoComplete="off" {...f('instagram')} />
           <Field as="select" label="Origem do lead" {...f('leadSource')}>
             <option value="">—</option>
             {(Object.keys(LEAD_SOURCE_LABEL) as LeadSource[]).map((k) => (

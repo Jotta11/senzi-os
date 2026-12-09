@@ -7,6 +7,8 @@ type C = {
   fullName: string
   phone: string
   cpf: string
+  rg: string | null
+  address: string | null
   email: string | null
   state: string | null
   birthDate: string
@@ -156,6 +158,13 @@ describe('clientes', () => {
       )
       expect(u).toMatchObject({ fullName: 'Mariana Fontes Ribeiro', vip: true, email: null })
       expect(u.preferences).toMatchObject({ preferredColors: ['Verde'], avoidedColors: ['Amarelo'], sleeve: 'Longa' })
+    })
+
+    it('RG e endereço completo: gravados sem espaços nas pontas; vazio vira null', async () => {
+      const c = await create(atend, { rg: ' 1.234.567 SSP/TO ', address: ' Quadra 104 Norte, Lote 8 — CEP 77006-000 ' })
+      expect(c).toMatchObject({ rg: '1.234.567 SSP/TO', address: 'Quadra 104 Norte, Lote 8 — CEP 77006-000' })
+      const u = await asUser(db, atend, (tx) => rpc<C>(tx, 'public.update_customer($1, $2)', [c.id, JSON.stringify({ rg: '  ' })]))
+      expect(u).toMatchObject({ rg: null, address: 'Quadra 104 Norte, Lote 8 — CEP 77006-000' })
     })
 
     it('nome vazio → NOME_CLIENTE_OBRIGATORIO; CPF de outra → CPF_DUPLICADO; inexistente → NAO_ENCONTRADO', async () => {

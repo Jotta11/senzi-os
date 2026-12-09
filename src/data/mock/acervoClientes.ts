@@ -113,6 +113,8 @@ export function acervoClientes(ctx: MockCtx): AcervoClientesSource {
     if (input.cpf !== undefined) c.cpf = onlyDigits(input.cpf)
     if (input.instagram !== undefined) c.instagram = input.instagram?.trim() || null
     if (input.email !== undefined) c.email = input.email?.trim() || null
+    if (input.rg !== undefined) c.rg = input.rg?.trim() || null
+    if (input.address !== undefined) c.address = input.address?.trim() || null
     if (input.city !== undefined) c.city = input.city?.trim() || null
     if (input.state !== undefined) c.state = input.state?.trim().toUpperCase() || null
     if (input.leadSource !== undefined) c.leadSource = input.leadSource
@@ -385,6 +387,8 @@ export function acervoClientes(ctx: MockCtx): AcervoClientesSource {
           email: null,
           birthDate: '',
           cpf: '',
+          rg: null,
+          address: null,
           city: null,
           state: null,
           leadSource: null,
