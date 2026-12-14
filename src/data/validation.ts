@@ -4,7 +4,7 @@
  */
 import { isValidCPF } from '@/lib/cpf'
 import { errorMessage } from '@/lib/errorMessages'
-import { addDays, brl, onlyDigits } from '@/lib/format'
+import { brl, onlyDigits } from '@/lib/format'
 import type {
   AppointmentInput,
   ContractSignInput,
@@ -202,10 +202,10 @@ export function reservationGross(input: Pick<ReservationInput, 'items'>): number
 
 /**
  * Problemas do rascunho de reserva (spec reservas §3.1), na ordem e com os campos da fonte em memória e da RPC
- * `create_reservation_draft`: cliente, peças, datas (evento, retirada, devolução e a ordem entre elas, retirada até
- * ontem) e desconto. `today` em `aaaa-mm-dd`. Não checa se cliente e peças existem.
+ * `create_reservation_draft`: cliente, peças, datas (evento, retirada, devolução e a ordem entre elas)
+ * e desconto. `today` em `aaaa-mm-dd`. Não checa se cliente e peças existem.
  */
-export function reservationIssues(input: ReservationInput, today: string): SourceIssue[] {
+export function reservationIssues(input: ReservationInput, _today?: string): SourceIssue[] {
   const out: SourceIssue[] = []
   const items = input.items ?? []
   if (!input.customerId) out.push({ code: 'RESERVA_SEM_CLIENTE', field: 'customerId' })
@@ -222,7 +222,6 @@ export function reservationIssues(input: ReservationInput, today: string): Sourc
   if (okPk && okRt && rt < pk) out.push({ code: 'DEVOLUCAO_ANTES_RETIRADA', field: 'returnDueDate' })
   if (okEv && okPk && ev < pk) out.push({ code: 'EVENTO_ANTES_RETIRADA', field: 'eventDate' })
   if (okEv && okRt && ev > rt) out.push({ code: 'EVENTO_DEPOIS_DEVOLUCAO', field: 'eventDate' })
-  if (okPk && pk < addDays(today, -1)) out.push({ code: 'RETIRADA_NO_PASSADO', field: 'pickupDate' })
   const discount = input.discount
   const itemDiscounts = items.reduce((s, i) => s + (i.itemDiscount ?? 0), 0)
   if (!Number.isFinite(discount) || discount < 0) out.push({ code: 'DESCONTO_NEGATIVO', field: 'discount' })

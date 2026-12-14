@@ -81,7 +81,6 @@ describe('reservas — rascunho', () => {
       ['RESERVA_SEM_PECAS', 'items'],
       ['DATA_EVENTO_OBRIGATORIA', 'eventDate'],
       ['DEVOLUCAO_ANTES_RETIRADA', 'returnDueDate'],
-      ['RETIRADA_NO_PASSADO', 'pickupDate'],
       ['DESCONTO_NEGATIVO', 'discount'],
     ])
   })

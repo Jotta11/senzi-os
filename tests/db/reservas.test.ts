@@ -259,7 +259,7 @@ describe('reservas', () => {
       expect(await errOf(draft({ ...base, returnDueDate: D(2) }))).toMatchObject({ message: 'DEVOLUCAO_ANTES_RETIRADA', detail: 'returnDueDate' })
       expect(await errOf(draft({ ...base, eventDate: D(2) }))).toMatchObject({ message: 'EVENTO_ANTES_RETIRADA', detail: 'eventDate' })
       expect(await errOf(draft({ ...base, eventDate: D(6) }))).toMatchObject({ message: 'EVENTO_DEPOIS_DEVOLUCAO', detail: 'eventDate' })
-      expect(await errOf(draft(input([turim], [-2, 4, 5])))).toMatchObject({ message: 'RETIRADA_NO_PASSADO', detail: 'pickupDate' })
+      await expect(draft(input([turim], [-2, 4, 5]))).resolves.toBeTruthy()
       expect(await errOf(draft({ ...base, discount: 451 }))).toMatchObject({
         message: 'DESCONTO_MAIOR_QUE_BRUTO',
         detail: 'discount',
