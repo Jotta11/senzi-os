@@ -90,7 +90,7 @@ export function amigaContractText(owner: PaOwner, garments: Garment[], today: st
   )
   L.push('E, de outro:')
   L.push(
-    `CEDENTE: ${owner.fullName.toUpperCase()}, CPF nº ${owner.cpf ? maskCPF(owner.cpf) : '[●]'}, RG nº ${fill(owner.rg, '[●]')}, telefone ${owner.phone ? maskPhone(owner.phone) : '[●]'}, e-mail ${fill(owner.email, '[●]')}, residente à ${fill(owner.address, '[ENDEREÇO COMPLETO]')}, doravante denominada CEDENTE;`,
+    `CEDENTE: ${owner.fullName.toUpperCase()}, CPF nº ${owner.cpf ? maskCPF(owner.cpf) : '[●]'}, telefone ${owner.phone ? maskPhone(owner.phone) : '[●]'}, e-mail ${fill(owner.email, '[●]')}, residente à ${fill(owner.address, '[ENDEREÇO COMPLETO]')}, doravante denominada CEDENTE;`,
   )
   L.push('Celebram o presente instrumento referente ao Programa PEGUEI DA AMIGA, mediante as cláusulas seguintes.')
   L.push('')

@@ -155,14 +155,15 @@ describe('reservas', () => {
   })
 
   describe('rascunho', () => {
-    it('contrato com RG e endereço da cliente na qualificação da LOCATÁRIA', async () => {
+    it('contrato com endereço da cliente (sem RG) na qualificação da LOCATÁRIA', async () => {
       const r = await draft(input([turim], [40, 41, 42]))
       await as(admin, 'public.update_customer($1, $2)', [cust.id, JSON.stringify({ rg: '1.234.567 SSP/TO', address: 'Quadra 104 Norte, Lote 8, Palmas/TO, CEP 77006-000' })])
       try {
         const { rows } = await db.query<{ b: string }>('select public.reservation_contract_body($1) as b', [r.id])
         expect(rows[0]!.b).toContain(
-          'inscrita no CPF sob nº 529.982.247-25, RG nº 1.234.567 SSP/TO, residente e domiciliada em Quadra 104 Norte, Lote 8, Palmas/TO, CEP 77006-000, telefone/WhatsApp',
+          'inscrita no CPF sob nº 529.982.247-25, residente e domiciliada em Quadra 104 Norte, Lote 8, Palmas/TO, CEP 77006-000, telefone/WhatsApp',
         )
+        expect(rows[0]!.b).not.toContain('RG')
       } finally {
         await as(admin, 'public.update_customer($1, $2)', [cust.id, JSON.stringify({ rg: null, address: null })])
       }
@@ -178,7 +179,7 @@ describe('reservas', () => {
       expect(body).toContain(`CONTRATO DE LOCAÇÃO DE VESTUÁRIO E ACESSÓRIOS\nNº ${r.code.replace('RS', 'CT')}`)
       expect(body).toContain('LOCADORA: SENZI CLUB, inscrita no CNPJ sob nº 69.364.448/0001-90')
       expect(body).toContain('LOCATÁRIA: MARIANA FONTES, nascida em ')
-      expect(body).toContain('inscrita no CPF sob nº 529.982.247-25, RG nº ________________, residente e domiciliada em ________________, endereço completo ________________________________, telefone')
+      expect(body).toContain('inscrita no CPF sob nº 529.982.247-25, residente e domiciliada em ________________, endereço completo ________________________________, telefone')
       expect(body).toContain('telefone/WhatsApp (63) 99612-4478, e-mail mari@x.com')
       expect(body).toContain('é de R$ 450,00 (quatrocentos e cinquenta reais).')
       expect(body).toContain('sinal de R$ 225,00 (duzentos e vinte e cinco reais), na confirmação da reserva, e saldo de R$ 225,00 (duzentos e vinte e cinco reais), até a retirada da peça.')

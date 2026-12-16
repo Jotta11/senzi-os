@@ -86,7 +86,7 @@ export function renderContract(world: World, r: Reservation, date?: string): str
     '',
     'Pelo presente instrumento particular, as partes:',
     `LOCADORA: ${STORE.name}, inscrita no CNPJ sob nº ${STORE.cnpj}, com sede em ${STORE.address}, doravante denominada SENZI ou LOCADORA.`,
-    `LOCATÁRIA: ${name.toUpperCase()}, nascida em ${c?.birthDate ? dateBR(c.birthDate) : BLANK}, inscrita no CPF sob nº ${cpf}, RG nº ${c?.rg?.trim() || BLANK}, ${residence}, telefone/WhatsApp ${phone}, e-mail ${c?.email || BLANK}, Instagram ${insta}.`,
+    `LOCATÁRIA: ${name.toUpperCase()}, nascida em ${c?.birthDate ? dateBR(c.birthDate) : BLANK}, inscrita no CPF sob nº ${cpf}, ${residence}, telefone/WhatsApp ${phone}, e-mail ${c?.email || BLANK}, Instagram ${insta}.`,
     'Celebram o presente Contrato de Locação de Vestuário e Acessórios, mediante as condições seguintes.',
     '',
     'CLÁUSULA 1 — DO OBJETO',
